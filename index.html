@@ -1,1 +1,1496 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Электронды қатысу журналы — ORDA</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #334155;
+      --heading: #0f172a;
+      --muted: #64748b;
+      --accent: #d946ef;
+      --primary: #2563eb;
+    }
 
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    /* ================= КІРУ БЕТІ (LOGIN) ================= */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+    }
+
+    .login-card {
+      background: var(--surface);
+      width: 100%;
+      max-width: 380px;
+      padding: 32px 28px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .login-header h2 {
+      margin: 0 0 6px;
+      font-size: 1.3rem;
+      color: var(--heading);
+    }
+
+    .login-header p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--heading);
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
+    }
+
+    .login-error {
+      display: none;
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 11px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-login:hover { background: #1d4ed8; }
+
+
+    /* ================= ТОПТАР ТІЗІМІ ================= */
+    :root { --indigo: #2e3192; --indigo-dark: #232678; --red: #c8102e; }
+    #groupsView { display: block; }
+    #journalView { display: none; }
+
+    .gv-wrap { padding: 18px clamp(14px, 3vw, 40px) 40px; max-width: 1240px; margin: 0 auto; }
+
+    .gv-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border: 2px solid var(--indigo);
+      border-radius: 22px;
+      padding: 12px 18px;
+      background: #fff;
+    }
+    .gv-title { margin: 0; color: var(--red); font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+
+    .gv-search {
+      flex: 1 1 260px;
+      min-width: 220px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 2px solid var(--indigo);
+      border-radius: 12px;
+      padding: 4px 4px 4px 14px;
+      background: #fff;
+    }
+    .gv-search input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      border-radius: 0;
+      outline: none;
+      background: transparent;
+      padding: 7px 0;
+      font-size: 0.95rem;
+      color: var(--heading);
+    }
+    .gv-btn {
+      border: none;
+      border-radius: 10px;
+      background: var(--indigo);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 9px 16px;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .gv-btn:hover { background: var(--indigo-dark); }
+    .gv-btn.outline { background: #fff; color: var(--indigo); box-shadow: inset 0 0 0 2px var(--indigo); }
+    .gv-btn.outline:hover { background: #f1f1fb; }
+    .jv-title { font-size: 1.15rem; white-space: normal; line-height: 1.2; flex: 0 1 auto; max-width: 340px; }
+    .jv-head .gv-search { flex: 1 1 180px; min-width: 160px; }
+    .jv-head .gv-search input[type="text"] { padding-left: 0; }
+    .jv-head .status-pill { white-space: nowrap; }
+    .gv-btn.sm { padding: 7px 14px; border-radius: 8px; font-size: 0.85rem; }
+    .gv-btn.active { background: var(--red); }
+    .gv-btn.active:hover { background: #a60d26; }
+    .gv-btn.square { width: 42px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .gv-btn.square svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .gv-meta { display: flex; align-items: center; gap: 10px; margin: 18px 4px 12px; color: var(--muted); font-size: 0.85rem; }
+    .gv-meta b { color: var(--indigo); }
+
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .groups-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .groups-grid { grid-template-columns: 1fr; } .gv-title { width: 100%; } }
+
+    .group-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 62px;
+      background: var(--indigo);
+      color: #fff;
+      border-radius: 14px;
+      padding: 10px 12px 10px 18px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+    .group-card:hover { background: var(--indigo-dark); transform: translateY(-1px); box-shadow: 0 8px 18px rgba(46, 49, 146, 0.25); }
+    .group-card .g-name { font-weight: 600; font-size: 0.95rem; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+    .g-badge {
+      flex: none;
+      min-width: 40px;
+      height: 40px;
+      padding: 0 6px;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--indigo);
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .g-actions { flex: none; display: flex; gap: 6px; }
+    .g-actions button {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: none;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--indigo);
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .g-actions button:hover { background: #f1f5f9; }
+    .g-actions button.del:hover { background: #fef2f2; color: #dc2626; }
+    .group-card.add-tile {
+      background: #fff;
+      color: var(--indigo);
+      border: 2px dashed var(--indigo);
+      justify-content: center;
+      font-weight: 700;
+    }
+    .group-card.add-tile:hover { background: #f5f5ff; box-shadow: none; }
+
+    .gv-section { margin: 26px 4px 10px; font-size: 0.95rem; font-weight: 700; color: var(--indigo); }
+    .student-hits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 900px) { .student-hits { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .student-hits { grid-template-columns: 1fr; } }
+    .hit-card {
+      border: 2px solid var(--indigo);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      background: #fff;
+      transition: background 0.15s;
+    }
+    .hit-card:hover { background: #f5f5ff; }
+    .hit-card .h-name { font-weight: 600; color: var(--heading); font-size: 0.92rem; }
+    .hit-card .h-group { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+
+    .groups-empty { color: var(--muted); padding: 16px 4px; grid-column: 1 / -1; }
+    .group-title-label { font-weight: 600; color: var(--heading); font-size: 0.95rem; }
+
+    /* ================= НЕГІЗГІ ЖУРНАЛ ================= */
+    #appScreen { display: none; }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--heading);
+      font-weight: 600;
+    }
+
+    select, input[type="text"], input[type="date"], button {
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--heading);
+      font-size: 0.88rem;
+    }
+
+    button {
+      cursor: pointer;
+      transition: 0.15s;
+      font-weight: 500;
+    }
+    button:hover { background: #f1f5f9; }
+    button.btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.btn-primary:hover { background: #1d4ed8; }
+    button.btn-danger {
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+    button.btn-danger:hover { background: #fef2f2; }
+
+    .status-pill {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+    .status-pill.ok { background: #dcfce7; color: #166534; }
+    .status-pill.saving { background: #fef3c7; color: #92400e; }
+
+    .wrapper {
+      padding: 28px clamp(16px, 6vw, 96px) 40px;
+    }
+
+    /* Кесте мазмұнына қарай ғана кеңейеді, екі жағында бос орын қалады */
+    .journal-inner {
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    .journal-card {
+      width: fit-content;
+      max-width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: auto;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    thead th {
+      background: #ffffff;
+      font-weight: 500;
+      color: #475569;
+      height: 52px;
+      position: relative;
+      user-select: none;
+    }
+
+    th.col-num, td.col-num {
+      width: 58px;
+      text-align: center;
+    }
+
+    th.col-name, td.col-name {
+      width: 340px;
+      min-width: 260px;
+      text-align: left;
+      padding-left: 18px;
+    }
+
+    th.col-date {
+      width: 74px;
+      min-width: 74px;
+      text-align: center;
+      border-bottom: 2px solid var(--accent);
+      cursor: pointer;
+    }
+    th.col-date:hover { background: #fdf4ff; }
+
+    th.col-add {
+      width: 64px;
+      min-width: 64px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: #475569;
+    }
+    th.col-add:hover { background: #f8fafc; color: var(--primary); }
+
+    td.att-cell {
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+      width: 74px;
+      transition: background 0.12s;
+      user-select: none;
+    }
+    td.att-cell:hover { background: #f8fafc; }
+
+    .mark-plus { color: #16a34a; background: #f0fdf4; }
+    .mark-zh { color: #dc2626; background: #fef2f2; }
+    .mark-a { color: #d97706; background: #fffbeb; }
+    .mark-s { color: #2563eb; background: #eff6ff; }
+
+    td.col-empty-end { background: #fafafa; width: 64px; min-width: 64px; text-align: center; padding: 4px; }
+    td.col-name.clickable { cursor: pointer; }
+    td.col-name.clickable:hover { color: var(--primary); background: #f8fafc; }
+    .info-grid { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; font-size: 0.9rem; margin-top: 4px; }
+    .info-grid dt { color: var(--muted); margin: 0; }
+    .info-grid dd { margin: 0; color: var(--heading); word-break: break-word; }
+    .info-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .info-stats span { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 500; color: var(--heading); margin-bottom: 5px; }
+    .field input, .field select { width: 100%; }
+
+    .sec-row td {
+      background: #f1f5f9;
+      color: var(--heading);
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 18px;
+      font-size: 0.88rem;
+      letter-spacing: 0.01em;
+    }
+    .sec-row .sec-count { color: var(--muted); font-weight: 500; margin-left: 8px; }
+    .basis-tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #2563eb;
+      font-size: 0.72rem;
+      font-weight: 600;
+      vertical-align: middle;
+    }
+
+    /* Ұяшық таңдау мәзірі */
+    .mark-menu {
+      display: none;
+      position: fixed;
+      z-index: 60;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+      padding: 6px;
+      min-width: 190px;
+    }
+    .mark-menu.open { display: block; }
+    .mark-menu button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      padding: 9px 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    .mark-menu button:hover { background: #f1f5f9; }
+    .mark-menu .mk {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .mark-menu .mk.plus { color: #16a34a; background: #f0fdf4; }
+    .mark-menu .mk.zh { color: #dc2626; background: #fef2f2; }
+    .mark-menu .mk.a { color: #d97706; background: #fffbeb; }
+    .mark-menu .mk.s { color: #2563eb; background: #eff6ff; }
+    .mark-menu .mk.clr { color: #64748b; background: #f1f5f9; }
+    .mark-menu hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.4);
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      padding: 20px;
+      border-radius: 10px;
+      width: 320px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+    }
+    .modal h3 { margin: 0 0 12px; font-size: 1rem; color: var(--heading); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .legend {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    @media print {
+      .topbar, .jv-head, .legend, th.col-add, td.col-empty-end { display: none !important; }
+      .wrapper { padding: 0; }
+      .journal-inner { width: 100%; }
+      .journal-card { border: none; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== 1. КІРУ БЕТІ ==================== -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-header">
+      <h2>Электронды журнал</h2>
+      <p>Жүйеге кіру үшін логин мен құпиясөзді енгізіңіз</p>
+    </div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label for="loginUser">Логин</label>
+        <input type="text" id="loginUser" placeholder="Логинді енгізіңіз" autocomplete="username" required />
+      </div>
+
+      <div class="form-group">
+        <label for="loginPass">Құпиясөз</label>
+        <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" required />
+      </div>
+
+      <div class="login-error" id="loginError">Логин немесе құпиясөз қате!</div>
+
+      <button type="submit" class="btn-login">Кіру</button>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== 2. НЕГІЗГІ ЖУРНАЛ БЕТІ ==================== -->
+<div id="appScreen">
+
+  <!-- ТОПТАР ТІЗІМІ -->
+  <div id="groupsView">
+    <div class="gv-wrap">
+      <div class="gv-header">
+        <h1 class="gv-title">Қатысу журналы</h1>
+        <div class="gv-search">
+          <input type="text" id="groupSearch" placeholder="Топ/Студент іздеу" oninput="onGroupSearchInput()" onkeydown="if(event.key==='Enter')runSearchNow()" />
+          <button class="gv-btn sm" onclick="runSearchNow()">іздеу</button>
+        </div>
+        <button class="gv-btn" id="editModeBtn" onclick="toggleGroupEdit()">Өзгерістер енгізу</button>
+        <button class="gv-btn square" onclick="handleLogout()" title="Шығу" aria-label="Шығу">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+
+      <div class="gv-meta">
+        <span id="groupsStatus" class="status-pill">Жүктелуде...</span>
+        <span id="groupsHint">Қатысуды белгілеу үшін топты таңдаңыз</span>
+      </div>
+
+      <div class="groups-grid" id="groupsGrid"></div>
+
+      <div id="studentHitsWrap" style="display:none">
+        <div class="gv-section" id="studentHitsTitle">Студенттер</div>
+        <div class="student-hits" id="studentHits"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЖУРНАЛ -->
+  <div id="journalView">
+  <div class="gv-wrap jv-head">
+    <div class="gv-header">
+      <button class="gv-btn outline" onclick="backToGroups()">← Топтар</button>
+      <h1 class="gv-title jv-title" id="groupTitle"></h1>
+      <div class="gv-search">
+        <input type="text" id="searchInput" placeholder="Аты-жөні бойынша іздеу" oninput="renderJournal()" />
+      </div>
+      <button class="gv-btn" onclick="openStudentModal()">＋ Студент қосу</button>
+      <button class="gv-btn outline" onclick="exportCSV()">Excel (CSV)</button>
+      <button class="gv-btn outline" onclick="window.print()">Басып шығару</button>
+      <button class="gv-btn square" onclick="handleLogout()" title="Шығу" aria-label="Шығу">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+    <div class="gv-meta" style="margin-bottom:0"><span id="syncStatus" class="status-pill">Supabase қосылуда...</span></div>
+  </div>
+
+  <div class="wrapper" style="padding-top:12px">
+   <div class="journal-inner">
+    <div class="journal-card">
+      <table>
+        <thead id="journalHead"></thead>
+        <tbody id="journalBody"></tbody>
+      </table>
+    </div>
+
+    <div class="legend">
+      <span><b>Ұяшықты басыңыз — таңдау мәзірі шығады:</b></span>
+      <span><b style="color:#16a34a">+</b> — Қатысты</span>
+      <span><b style="color:#dc2626">Ж</b> — Себепсіз жоқ</span>
+      <span><b style="color:#d97706">А</b> — Ауырып қалды</span>
+      <span><b style="color:#2563eb">С</b> — Себепті</span>
+      <span>• Күн тақырыбын бассаңыз: барлығына <b>+</b> қою немесе күнді өшіру</span>
+    </div>
+   </div>
+  </div>
+  </div>
+</div>
+
+<!-- Ұяшық белгісін таңдау мәзірі -->
+<div class="mark-menu" id="markMenu">
+  <button onclick="pickMark('+')"><span class="mk plus">+</span> Қатысты</button>
+  <button onclick="pickMark('Ж')"><span class="mk zh">Ж</span> Жоқ (себепсіз)</button>
+  <button onclick="pickMark('С')"><span class="mk s">С</span> Себепті</button>
+  <button onclick="pickMark('А')"><span class="mk a">А</span> Ауырып қалды</button>
+  <hr />
+  <button onclick="pickMark('')"><span class="mk clr">×</span> Тазалау</button>
+</div>
+
+<!-- Жаңа күн қосу модаль терезесі -->
+<div class="modal-backdrop" id="dateModal">
+  <div class="modal">
+    <h3>Жаңа сабақ күнін қосу</h3>
+    <input type="date" id="modalDateInput" style="width:100%" />
+    <div class="modal-actions">
+      <button onclick="closeDateModal()">Болдырмау</button>
+      <button class="btn-primary" onclick="confirmAddDate()">Қосу</button>
+    </div>
+  </div>
+</div>
+
+<!-- Топ қосу/атын өзгерту модаль терезесі -->
+<div class="modal-backdrop" id="groupModal">
+  <div class="modal" style="width:380px">
+    <h3 id="groupModalTitle">Жаңа топ қосу</h3>
+    <div class="field">
+      <label for="groupNameInput">Топ атауы *</label>
+      <input type="text" id="groupNameInput" placeholder="Мысалы: ИНФ-9-17Г оқу тобы" />
+    </div>
+    <div class="modal-actions">
+      <button onclick="closeGroupModal()">Болдырмау</button>
+      <button class="btn-primary" onclick="confirmSaveGroup()">Сақтау</button>
+    </div>
+  </div>
+</div>
+
+<!-- Студент деректері модаль терезесі -->
+<div class="modal-backdrop" id="infoModal" onclick="if(event.target===this)closeStudentInfo()">
+  <div class="modal" style="width:460px; max-width:calc(100vw - 32px); max-height:calc(100vh - 32px); overflow-y:auto">
+    <h3 id="infoName"></h3>
+    <dl class="info-grid" id="infoGrid"></dl>
+
+    <form id="infoForm" style="display:none" onsubmit="event.preventDefault(); saveStudentEdit()">
+      <div class="field"><label for="eName">Аты-жөні *</label><input type="text" id="eName" /></div>
+      <div class="field"><label for="eBasis">Санаты</label><select id="eBasis"></select></div>
+      <div class="field"><label for="eDob">Туған күні</label><input type="text" id="eDob" placeholder="ДД. АА. ЖЖЖЖ" /></div>
+      <div class="field"><label for="eNat">Ұлты</label><input type="text" id="eNat" /></div>
+      <div class="field"><label for="eAddr">Мекенжайы</label><input type="text" id="eAddr" /></div>
+      <div class="field"><label for="eIin">ЖСН</label><input type="text" id="eIin" inputmode="numeric" maxlength="12" placeholder="12 сан" /></div>
+      <div class="field"><label for="eNote">Ескерту</label><input type="text" id="eNote" /></div>
+      <button type="submit" style="display:none"></button>
+    </form>
+
+    <div class="info-stats" id="infoStats"></div>
+
+    <div class="modal-actions" id="infoActionsView">
+      <button class="btn-danger" id="infoDeleteBtn">Өшіру</button>
+      <button onclick="startEditStudent()">✎ Өзгерту</button>
+      <button class="btn-primary" onclick="closeStudentInfo()">Жабу</button>
+    </div>
+    <div class="modal-actions" id="infoActionsEdit" style="display:none">
+      <button onclick="cancelEditStudent()">Болдырмау</button>
+      <button class="btn-primary" onclick="saveStudentEdit()">Сақтау</button>
+    </div>
+  </div>
+</div>
+
+<!-- Студент қосу модаль терезесі -->
+<div class="modal-backdrop" id="studentModal">
+  <div class="modal" style="width:380px">
+    <h3>Жаңа студент қосу</h3>
+    <div class="field">
+      <label for="stName">Аты-жөні *</label>
+      <input type="text" id="stName" placeholder="Тегі Аты Әкесінің аты" />
+    </div>
+    <div class="field">
+      <label for="stBasis">Санаты</label>
+      <select id="stBasis">
+        <option value="">Негізгі тізім</option>
+        <option value="11 сынып негізінде">11 сынып негізінде</option>
+        <option value="9 сынып негізінде">9 сынып негізінде</option>
+        <option value="Келісім-шарт негізінде / 9 сынып негізінде">Келісім-шарт · 9 сынып негізінде</option>
+        <option value="Келісім-шарт негізінде / 11 сынып негізінде">Келісім-шарт · 11 сынып негізінде</option>
+        <option value="Келісім-шарт негізінде">Келісім-шарт бойынша</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="stIin">ЖСН (міндетті емес)</label>
+      <input type="text" id="stIin" inputmode="numeric" maxlength="12" placeholder="12 сан" />
+    </div>
+    <div class="modal-actions">
+      <button onclick="closeStudentModal()">Болдырмау</button>
+      <button class="btn-primary" onclick="confirmAddStudent()">Қосу</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================
+  // 1. КІРУ ДЕРЕКТЕРІ
+  const AUTH_LOGIN = 'Admin';
+  const AUTH_PASS  = 'Orda2026';
+  const SESSION_KEY = 'orda_journal_auth_v1';
+
+  // 2. SUPABASE КІЛТТЕРІ
+  const SUPABASE_URL = 'https://rklxsomwprfguseyyzwh.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_C65_QRcqlMdaqmsHS9O9YQ_vEixiQHD';
+  // =========================================================
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let groupsList = [];
+  let currentGroupId = null;
+  let currentStudents = [];
+  let currentDates = [];
+  let attendanceMap = {};
+
+  let menuTarget = null;
+
+  function checkAuth() {
+    const isAuthed = localStorage.getItem(SESSION_KEY) === 'true';
+    if (isAuthed) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'block';
+      init();
+    } else {
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('appScreen').style.display = 'none';
+    }
+  }
+
+  function handleLogin(e) {
+    e.preventDefault();
+    const user = document.getElementById('loginUser').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    const errEl = document.getElementById('loginError');
+
+    if (user === AUTH_LOGIN && pass === AUTH_PASS) {
+      errEl.style.display = 'none';
+      localStorage.setItem(SESSION_KEY, 'true');
+      checkAuth();
+    } else {
+      errEl.style.display = 'block';
+    }
+  }
+
+  function handleLogout() {
+    localStorage.removeItem(SESSION_KEY);
+    document.getElementById('loginPass').value = '';
+    checkAuth();
+  }
+
+  function setStatus(text, cls = '') {
+    const el = document.getElementById('syncStatus');
+    el.textContent = text;
+    el.className = 'status-pill ' + cls;
+  }
+
+  let groupCounts = {};
+
+  async function init() {
+    showGroupsView();
+    const gs = document.getElementById('groupsStatus');
+    gs.textContent = 'Жүктелуде...';
+    gs.className = 'status-pill saving';
+
+    const { data, error } = await db
+      .from('groups')
+      .select('*')
+      .order('id', { ascending: true });
+
+    if (error) {
+      gs.textContent = 'Қате: ' + error.message;
+      return;
+    }
+
+    groupsList = data || [];
+
+    const counts = await Promise.all(groupsList.map(g =>
+      db.from('students').select('id', { count: 'exact', head: true }).eq('group_id', g.id)
+    ));
+    groupCounts = {};
+    groupsList.forEach((g, i) => { groupCounts[g.id] = counts[i].count ?? 0; });
+
+    gs.textContent = `${groupsList.length} топ`;
+    gs.className = 'status-pill ok';
+    renderGroups();
+  }
+
+  let groupEditMode = false;
+  let editingGroupId = null;
+  let studentHits = [];
+  let searchTimer = null;
+  let searchToken = 0;
+
+  function renderGroups() {
+    const q = document.getElementById('groupSearch').value.trim().toLowerCase();
+    const grid = document.getElementById('groupsGrid');
+    const list = groupsList.filter(g => !q || g.name.toLowerCase().includes(q));
+
+    let html = '';
+
+    if (groupEditMode && !q) {
+      html += `<div class="group-card add-tile" onclick="openGroupModal()">＋ Топ қосу</div>`;
+    }
+
+    html += list.map(g => {
+      const right = groupEditMode
+        ? `<div class="g-actions">
+             <button title="Атын өзгерту" onclick="event.stopPropagation(); openGroupModal(${g.id})">✎</button>
+             <button class="del" title="Топты өшіру" onclick="event.stopPropagation(); deleteGroup(${g.id})">🗑</button>
+           </div>`
+        : `<span class="g-badge" title="Студент саны">${groupCounts[g.id] ?? 0}</span>`;
+      return `
+      <div class="group-card" onclick="${groupEditMode ? `openGroupModal(${g.id})` : `openGroup(${g.id})`}">
+        <div class="g-name">${esc(g.name)}</div>
+        ${right}
+      </div>`;
+    }).join('');
+
+    if (!list.length && !(groupEditMode && !q)) {
+      html = '<div class="groups-empty">Топтар табылмады</div>';
+    }
+    grid.innerHTML = html;
+
+    // Студент іздеу нәтижесі
+    const wrap = document.getElementById('studentHitsWrap');
+    if (q.length >= 2) {
+      wrap.style.display = 'block';
+      document.getElementById('studentHitsTitle').textContent = `Студенттер (${studentHits.length})`;
+      document.getElementById('studentHits').innerHTML = studentHits.length
+        ? studentHits.map(h => {
+            const g = groupsList.find(x => x.id === h.group_id);
+            return `<div class="hit-card" onclick="openGroup(${h.group_id}, ${h.id})">
+              <div class="h-name">${esc(h.full_name)}</div>
+              <div class="h-group">${esc(g ? g.name : '')}</div>
+            </div>`;
+          }).join('')
+        : '<div class="groups-empty">Студент табылмады</div>';
+    } else {
+      wrap.style.display = 'none';
+    }
+  }
+
+  function onGroupSearchInput() {
+    renderGroups();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(runStudentSearch, 300);
+  }
+
+  function runSearchNow() {
+    clearTimeout(searchTimer);
+    runStudentSearch();
+  }
+
+  async function runStudentSearch() {
+    const q = document.getElementById('groupSearch').value.trim();
+    const token = ++searchToken;
+
+    if (q.length < 2) {
+      studentHits = [];
+      renderGroups();
+      return;
+    }
+
+    const pattern = '%' + q.replace(/[%_\\,()]/g, ' ').replace(/\s+/g, '%') + '%';
+    const { data, error } = await db
+      .from('students')
+      .select('id, full_name, group_id')
+      .ilike('full_name', pattern)
+      .order('full_name', { ascending: true })
+      .limit(40);
+
+    if (token !== searchToken) return;
+    studentHits = error ? [] : (data || []);
+    renderGroups();
+  }
+
+  function toggleGroupEdit() {
+    groupEditMode = !groupEditMode;
+    const btn = document.getElementById('editModeBtn');
+    btn.textContent = groupEditMode ? 'Дайын' : 'Өзгерістер енгізу';
+    btn.classList.toggle('active', groupEditMode);
+    document.getElementById('groupsHint').textContent = groupEditMode
+      ? 'Өңдеу режимі: ✎ — атын өзгерту, 🗑 — топты өшіру'
+      : 'Қатысуды белгілеу үшін топты таңдаңыз';
+    renderGroups();
+  }
+
+  function openGroupModal(id) {
+    editingGroupId = id || null;
+    const g = id ? groupsList.find(x => x.id === id) : null;
+    document.getElementById('groupModalTitle').textContent = g ? 'Топ атауын өзгерту' : 'Жаңа топ қосу';
+    document.getElementById('groupNameInput').value = g ? g.name : '';
+    document.getElementById('groupModal').classList.add('open');
+    setTimeout(() => document.getElementById('groupNameInput').focus(), 50);
+  }
+
+  function closeGroupModal() {
+    document.getElementById('groupModal').classList.remove('open');
+  }
+
+  async function confirmSaveGroup() {
+    const name = document.getElementById('groupNameInput').value.trim().replace(/\s+/g, ' ');
+    if (!name) return alert('Топ атауын енгізіңіз!');
+    closeGroupModal();
+
+    const gs = document.getElementById('groupsStatus');
+    gs.textContent = 'Сақталуда...';
+    gs.className = 'status-pill saving';
+
+    if (editingGroupId) {
+      const { error } = await db.from('groups').update({ name }).eq('id', editingGroupId);
+      if (error) {
+        alert('Қате: ' + (error.code === '23505' ? 'Мұндай атаумен топ бар' : error.message));
+      } else {
+        const g = groupsList.find(x => x.id === editingGroupId);
+        if (g) g.name = name;
+      }
+    } else {
+      const { data, error } = await db.from('groups').insert({ name }).select().single();
+      if (error) {
+        alert('Қате: ' + (error.code === '23505' ? 'Мұндай атаумен топ бар' : error.message));
+      } else {
+        groupsList.push(data);
+        groupCounts[data.id] = 0;
+      }
+    }
+
+    gs.textContent = `${groupsList.length} топ`;
+    gs.className = 'status-pill ok';
+    renderGroups();
+  }
+
+  async function deleteGroup(id) {
+    const g = groupsList.find(x => x.id === id);
+    if (!g) return;
+    const n = groupCounts[id] ?? 0;
+    if (!confirm(`«${g.name}» тобын өшіресіз бе?\n\n${n} студент, сабақ күндері және барлық қатысу белгілері біржола өшеді!`)) return;
+
+    const { error } = await db.from('groups').delete().eq('id', id);
+    if (error) return alert('Өшіру қатесі: ' + error.message);
+
+    groupsList = groupsList.filter(x => x.id !== id);
+    delete groupCounts[id];
+    studentHits = studentHits.filter(h => h.group_id !== id);
+    const gs = document.getElementById('groupsStatus');
+    gs.textContent = `${groupsList.length} топ`;
+    renderGroups();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && document.getElementById('groupModal').classList.contains('open')) confirmSaveGroup();
+    if (e.key === 'Escape') closeGroupModal();
+  });
+
+  function showGroupsView() {
+    document.getElementById('groupsView').style.display = 'block';
+    document.getElementById('journalView').style.display = 'none';
+  }
+
+  async function openGroup(id, studentId) {
+    const g = groupsList.find(x => x.id === id);
+    if (!g) return;
+    currentGroupId = id;
+    document.getElementById('groupTitle').textContent = g.name;
+    document.getElementById('searchInput').value = '';
+    document.getElementById('groupsView').style.display = 'none';
+    document.getElementById('journalView').style.display = 'block';
+    currentStudents = [];
+    currentDates = [];
+    renderJournal();
+    await loadGroupData(id);
+    if (studentId) openStudentInfo(studentId);
+  }
+
+  function backToGroups() {
+    if (currentGroupId && currentStudents.length) groupCounts[currentGroupId] = currentStudents.length;
+    renderGroups();
+    currentGroupId = null;
+    showGroupsView();
+  }
+
+  async function loadGroupData(groupId) {
+    setStatus('Жүктелуде...', 'saving');
+
+    const [stRes, dtRes] = await Promise.all([
+      db.from('students').select('*').eq('group_id', groupId).order('num', { ascending: true }),
+      db.from('lesson_dates').select('*').eq('group_id', groupId).order('lesson_date', { ascending: true })
+    ]);
+
+    if (stRes.error || dtRes.error) {
+      setStatus('Деректерді жүктеу қатесі', 'saving');
+      return;
+    }
+
+    currentStudents = stRes.data || [];
+    currentDates = dtRes.data || [];
+    attendanceMap = {};
+
+    if (currentDates.length > 0) {
+      const dateIds = currentDates.map(d => d.id);
+      const { data: attData, error: attErr } = await db
+        .from('attendance')
+        .select('*')
+        .in('lesson_date_id', dateIds);
+
+      if (!attErr && attData) {
+        attData.forEach(row => {
+          attendanceMap[`${row.student_id}_${row.lesson_date_id}`] = row.status || '';
+        });
+      }
+    }
+
+    setStatus(`Сақталды (${currentStudents.length} студент)`, 'ok');
+    renderJournal();
+  }
+
+  function formatDayMonth(isoDate) {
+    const parts = isoDate.split('-');
+    return `${parts[2]}.${parts[1]}`;
+  }
+
+  const CATS = [
+    { key: 'main',     label: 'Негізгі тізім' },
+    { key: 'g11',      label: '11 сынып негізінде' },
+    { key: 'g9',       label: '9 сынып негізінде' },
+    { key: 'c9',       label: 'Келісім-шарт бойынша · 9 сынып негізінде' },
+    { key: 'c11',      label: 'Келісім-шарт бойынша · 11 сынып негізінде' },
+    { key: 'contract', label: 'Келісім-шарт бойынша' }
+  ];
+
+  function studentCategory(st) {
+    const b = (st.basis || '').toLowerCase();
+    st._grade = /11\s*сынып/.test(b) ? '11' : (/9\s*сынып/.test(b) ? '9' : '');
+    if (b.includes('келісім')) return st._grade === '9' ? 'c9' : (st._grade === '11' ? 'c11' : 'contract');
+    if (st._grade === '11') return 'g11';
+    if (st._grade === '9') return 'g9';
+    return 'main';
+  }
+
+  function getOrderedStudents() {
+    const out = [];
+    const withCat = currentStudents.map(st => ({ st, key: studentCategory(st) }));
+    CATS.forEach(cat => {
+      withCat.filter(x => x.key === cat.key).forEach(x => out.push({ st: x.st, cat, no: 0 }));
+    });
+    out.forEach((o, i) => { o.no = i + 1; });
+    return out;
+  }
+
+  function renderJournal() {
+    const thead = document.getElementById('journalHead');
+    const tbody = document.getElementById('journalBody');
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+
+    let headHTML = `<tr>
+      <th class="col-num">№</th>
+      <th class="col-name">Білім алушының аты-жөні</th>`;
+
+    currentDates.forEach(d => {
+      headHTML += `<th class="col-date" onclick="dateHeaderMenu(${d.id}, '${d.lesson_date}')" title="Басу: барлығына + қою немесе өшіру">
+        ${formatDayMonth(d.lesson_date)}
+      </th>`;
+    });
+
+    headHTML += `<th class="col-add" onclick="openDateModal()" title="Жаңа күн қосу">+</th></tr>`;
+    thead.innerHTML = headHTML;
+
+    const ordered = getOrderedStudents();
+    const showSections = new Set(ordered.map(o => o.cat.key)).size > 1;
+    const colSpan = 3 + currentDates.length;
+
+    let bodyHTML = '';
+    let lastCat = null;
+    ordered.forEach(({ st, cat, no }) => {
+      if (q && !st.full_name.toLowerCase().includes(q)) return;
+
+      if (showSections && lastCat !== cat.key) {
+        const total = ordered.filter(o => o.cat.key === cat.key).length;
+        bodyHTML += `<tr class="sec-row"><td colspan="${colSpan}">${cat.label}<span class="sec-count">${total}</span></td></tr>`;
+        lastCat = cat.key;
+      }
+
+      let cells = '';
+      currentDates.forEach(d => {
+        const val = attendanceMap[`${st.id}_${d.id}`] || '';
+        let cls = '';
+        if (val === '+') cls = 'mark-plus';
+        else if (val === 'Ж') cls = 'mark-zh';
+        else if (val === 'А') cls = 'mark-a';
+        else if (val === 'С') cls = 'mark-s';
+
+        cells += `<td class="att-cell ${cls}" onclick="openMarkMenu(event, ${st.id}, ${d.id})">${val}</td>`;
+      });
+
+      bodyHTML += `<tr>
+        <td class="col-num">${no}</td>
+        <td class="col-name clickable" onclick="openStudentInfo(${st.id})" title="Деректерін көру">${st.full_name}</td>
+        ${cells}
+        <td class="col-empty-end"></td>
+      </tr>`;
+    });
+
+    tbody.innerHTML = bodyHTML;
+  }
+
+  function openMarkMenu(e, studentId, dateId) {
+    e.stopPropagation();
+    menuTarget = { studentId, dateId };
+    const menu = document.getElementById('markMenu');
+    menu.classList.add('open');
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mw = menu.offsetWidth;
+    const mh = menu.offsetHeight;
+    let left = rect.left + rect.width / 2 - mw / 2;
+    let top = rect.bottom + 4;
+
+    left = Math.max(8, Math.min(left, window.innerWidth - mw - 8));
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, rect.top - mh - 4);
+
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+  }
+
+  function closeMarkMenu() {
+    document.getElementById('markMenu').classList.remove('open');
+    menuTarget = null;
+  }
+
+  function pickMark(value) {
+    if (!menuTarget) return;
+    const { studentId, dateId } = menuTarget;
+    closeMarkMenu();
+    setAttendance(studentId, dateId, value);
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#markMenu')) closeMarkMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMarkMenu();
+  });
+  window.addEventListener('scroll', closeMarkMenu, true);
+  window.addEventListener('resize', closeMarkMenu);
+
+  async function setAttendance(studentId, dateId, next) {
+    const key = `${studentId}_${dateId}`;
+
+    attendanceMap[key] = next;
+    renderJournal();
+    setStatus('Сақталуда...', 'saving');
+
+    const { error } = await db
+      .from('attendance')
+      .upsert(
+        { student_id: studentId, lesson_date_id: dateId, status: next, updated_at: new Date().toISOString() },
+        { onConflict: 'student_id,lesson_date_id' }
+      );
+
+    if (error) {
+      setStatus('Сақтау қатесі!', 'saving');
+      console.error(error);
+    } else {
+      setStatus('Supabase-ке сақталды ✓', 'ok');
+    }
+  }
+
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  const BASIS_OPTIONS = [
+    ['', 'Негізгі тізім'],
+    ['11 сынып негізінде', '11 сынып негізінде'],
+    ['9 сынып негізінде', '9 сынып негізінде'],
+    ['Келісім-шарт негізінде / 9 сынып негізінде', 'Келісім-шарт · 9 сынып негізінде'],
+    ['Келісім-шарт негізінде / 11 сынып негізінде', 'Келісім-шарт · 11 сынып негізінде'],
+    ['Келісім-шарт негізінде', 'Келісім-шарт бойынша']
+  ];
+  let infoStudentId = null;
+
+  function setInfoMode(mode) {
+    const edit = mode === 'edit';
+    document.getElementById('infoGrid').style.display = edit ? 'none' : 'grid';
+    document.getElementById('infoStats').style.display = edit ? 'none' : 'flex';
+    document.getElementById('infoForm').style.display = edit ? 'block' : 'none';
+    document.getElementById('infoActionsView').style.display = edit ? 'none' : 'flex';
+    document.getElementById('infoActionsEdit').style.display = edit ? 'flex' : 'none';
+  }
+
+  function openStudentInfo(studentId) {
+    const st = currentStudents.find(x => x.id === studentId);
+    if (!st) return;
+    infoStudentId = studentId;
+    const grp = groupsList.find(g => g.id === currentGroupId);
+    const val = v => (v && String(v).trim()) ? esc(v) : '<span style="color:#94a3b8">—</span>';
+
+    document.getElementById('infoName').textContent = st.full_name;
+    document.getElementById('infoGrid').innerHTML = `
+      <dt>Топ</dt><dd>${val(grp && grp.name)}</dd>
+      <dt>Санаты</dt><dd>${val(st.basis)}</dd>
+      <dt>Туған күні</dt><dd>${val(st.dob)}</dd>
+      <dt>Ұлты</dt><dd>${val(st.nat)}</dd>
+      <dt>Мекенжайы</dt><dd>${val(st.addr)}</dd>
+      <dt>ЖСН</dt><dd>${val(st.iin)}</dd>
+      <dt>Ескерту</dt><dd>${val(st.note)}</dd>`;
+
+    const cnt = { '+': 0, 'Ж': 0, 'А': 0, 'С': 0 };
+    currentDates.forEach(d => {
+      const m = attendanceMap[`${st.id}_${d.id}`];
+      if (m in cnt) cnt[m]++;
+    });
+    document.getElementById('infoStats').innerHTML = `
+      <span class="mark-plus">+ Қатысты: ${cnt['+']}</span>
+      <span class="mark-zh">Ж Себепсіз: ${cnt['Ж']}</span>
+      <span class="mark-s">С Себепті: ${cnt['С']}</span>
+      <span class="mark-a">А Ауырды: ${cnt['А']}</span>`;
+
+    document.getElementById('infoDeleteBtn').onclick = () => { closeStudentInfo(); deleteStudent(st.id); };
+    setInfoMode('view');
+    document.getElementById('infoModal').classList.add('open');
+  }
+
+  function startEditStudent() {
+    const st = currentStudents.find(x => x.id === infoStudentId);
+    if (!st) return;
+
+    const sel = document.getElementById('eBasis');
+    const cur = st.basis || '';
+    const opts = BASIS_OPTIONS.slice();
+    if (!opts.some(o => o[0] === cur)) opts.push([cur, cur]);   // стандартты емес мәнді сақтап қалу
+    sel.innerHTML = opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
+    sel.value = cur;
+
+    document.getElementById('eName').value = st.full_name || '';
+    document.getElementById('eDob').value = st.dob || '';
+    document.getElementById('eNat').value = st.nat || '';
+    document.getElementById('eAddr').value = st.addr || '';
+    document.getElementById('eIin').value = st.iin || '';
+    document.getElementById('eNote').value = st.note || '';
+
+    document.getElementById('infoName').textContent = 'Деректерді өзгерту';
+    setInfoMode('edit');
+    setTimeout(() => document.getElementById('eName').focus(), 50);
+  }
+
+  function cancelEditStudent() {
+    openStudentInfo(infoStudentId);
+  }
+
+  async function saveStudentEdit() {
+    const st = currentStudents.find(x => x.id === infoStudentId);
+    if (!st) return;
+
+    const name = document.getElementById('eName').value.trim().replace(/\s+/g, ' ');
+    const iin = document.getElementById('eIin').value.trim();
+    if (!name) return alert('Аты-жөнін енгізіңіз!');
+    if (iin && !/^\d{12}$/.test(iin)) return alert('ЖСН 12 саннан тұруы керек!');
+
+    const changes = {
+      full_name: name,
+      basis: document.getElementById('eBasis').value,
+      dob: document.getElementById('eDob').value.trim(),
+      nat: document.getElementById('eNat').value.trim(),
+      addr: document.getElementById('eAddr').value.trim(),
+      iin,
+      note: document.getElementById('eNote').value.trim()
+    };
+
+    setStatus('Сақталуда...', 'saving');
+    const { error } = await db.from('students').update(changes).eq('id', st.id);
+
+    if (error) {
+      alert('Сақтау қатесі: ' + error.message);
+      setStatus('Сақтау қатесі!', 'saving');
+      return;
+    }
+
+    Object.assign(st, changes);
+    setStatus('Өзгерістер сақталды ✓', 'ok');
+    renderJournal();
+    openStudentInfo(st.id);
+  }
+
+  function closeStudentInfo() {
+    document.getElementById('infoModal').classList.remove('open');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeStudentInfo();
+  });
+
+  function openStudentModal() {
+    if (!currentGroupId) return;
+    document.getElementById('stName').value = '';
+    document.getElementById('stBasis').value = '';
+    document.getElementById('stIin').value = '';
+    document.getElementById('studentModal').classList.add('open');
+    setTimeout(() => document.getElementById('stName').focus(), 50);
+  }
+
+  function closeStudentModal() {
+    document.getElementById('studentModal').classList.remove('open');
+  }
+
+  async function confirmAddStudent() {
+    const name = document.getElementById('stName').value.trim().replace(/\s+/g, ' ');
+    const basis = document.getElementById('stBasis').value;
+    const iin = document.getElementById('stIin').value.trim();
+
+    if (!name) return alert('Аты-жөнін енгізіңіз!');
+    if (iin && !/^\d{12}$/.test(iin)) return alert('ЖСН 12 саннан тұруы керек!');
+
+    closeStudentModal();
+    setStatus('Студент қосылуда...', 'saving');
+
+    const nextNum = currentStudents.reduce((m, x) => Math.max(m, x.num || 0), 0) + 1;
+    const { data, error } = await db
+      .from('students')
+      .insert({
+        group_id: currentGroupId,
+        num: nextNum,
+        full_name: name,
+        note: '',
+        basis,
+        dob: '',
+        nat: '',
+        addr: '',
+        iin
+      })
+      .select()
+      .single();
+
+    if (error) {
+      alert('Студентті қосу қатесі: ' + error.message);
+      setStatus('Қате', 'saving');
+      return;
+    }
+
+    currentStudents.push(data);
+    setStatus('Студент қосылды ✓', 'ok');
+    renderJournal();
+  }
+
+  async function deleteStudent(studentId) {
+    const st = currentStudents.find(x => x.id === studentId);
+    if (!st) return;
+    if (!confirm(`«${st.full_name}» студентін өшіресіз бе?\nОның барлық қатысу белгілері де өшеді.`)) return;
+
+    setStatus('Өшірілуде...', 'saving');
+    const { error } = await db.from('students').delete().eq('id', studentId);
+
+    if (error) {
+      alert('Өшіру қатесі: ' + error.message);
+      setStatus('Қате', 'saving');
+      return;
+    }
+
+    currentStudents = currentStudents.filter(x => x.id !== studentId);
+    Object.keys(attendanceMap).forEach(k => {
+      if (k.startsWith(studentId + '_')) delete attendanceMap[k];
+    });
+    setStatus('Студент өшірілді ✓', 'ok');
+    renderJournal();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && document.getElementById('studentModal').classList.contains('open')) {
+      confirmAddStudent();
+    }
+  });
+
+  function openDateModal() {
+    if (!currentGroupId) return alert('Алдымен топты таңдаңыз!');
+    document.getElementById('modalDateInput').valueAsDate = new Date();
+    document.getElementById('dateModal').classList.add('open');
+  }
+
+  function closeDateModal() {
+    document.getElementById('dateModal').classList.remove('open');
+  }
+
+  async function confirmAddDate() {
+    const dateVal = document.getElementById('modalDateInput').value;
+    if (!dateVal) return;
+
+    closeDateModal();
+    setStatus('Күн қосылуда...', 'saving');
+
+    const { data, error } = await db
+      .from('lesson_dates')
+      .insert({ group_id: currentGroupId, lesson_date: dateVal })
+      .select()
+      .single();
+
+    if (error) {
+      alert('Бұл күн бұрын қосылған немесе қате шықты: ' + error.message);
+      setStatus('Қате', 'saving');
+      return;
+    }
+
+    currentDates.push(data);
+    currentDates.sort((a, b) => a.lesson_date.localeCompare(b.lesson_date));
+    setStatus('Күн қосылды ✓', 'ok');
+    renderJournal();
+  }
+
+  async function dateHeaderMenu(dateId, dateStr) {
+    const choice = prompt(
+      `${formatDayMonth(dateStr)} күні бойынша әрекетті таңдаңыз:\n1 — Барлық студентке "+" қою\n2 — Бұл күнді журналдан өшіру`,
+      '1'
+    );
+
+    if (choice === '1') {
+      setStatus('Жаппай белгіленуде...', 'saving');
+      const rows = currentStudents.map(st => {
+        attendanceMap[`${st.id}_${dateId}`] = '+';
+        return {
+          student_id: st.id,
+          lesson_date_id: dateId,
+          status: '+',
+          updated_at: new Date().toISOString()
+        };
+      });
+      renderJournal();
+
+      const { error } = await db
+        .from('attendance')
+        .upsert(rows, { onConflict: 'student_id,lesson_date_id' });
+
+      setStatus(error ? 'Қате!' : 'Барлығына + қойылды ✓', error ? 'saving' : 'ok');
+    } else if (choice === '2') {
+      if (!confirm(`${formatDayMonth(dateStr)} күнін толық өшіресіз бе?`)) return;
+      await db.from('lesson_dates').delete().eq('id', dateId);
+      currentDates = currentDates.filter(d => d.id !== dateId);
+      renderJournal();
+      setStatus('Күн өшірілді', 'ok');
+    }
+  }
+
+  function exportCSV() {
+    const grp = groupsList.find(g => g.id === currentGroupId);
+    if (!grp) return;
+
+    const header = ['№', 'Білім алушының аты-жөні', 'Санат', ...currentDates.map(d => formatDayMonth(d.lesson_date))];
+    const rows = [header];
+
+    getOrderedStudents().forEach(({ st, cat, no }) => {
+      const marks = currentDates.map(d => attendanceMap[`${st.id}_${d.id}`] || '');
+      rows.push([no, `"${st.full_name}"`, `"${cat.label}"`, ...marks]);
+    });
+
+    const csv = '\uFEFF' + rows.map(r => r.join(';')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${grp.name}.csv`;
+    link.click();
+  }
+
+  checkAuth();
+</script>
+</body>
+</html>
